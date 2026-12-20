@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptLab · Avalie e melhore seus prompts</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">▚</span>
+      <h1>PromptLab</h1>
+    </div>
+    <div class="model-picker">
+      <label for="modelSelect" class="sr-only">Modelo de IA</label>
+      <select id="modelSelect">
+        <option value="gpt4">GPT‑4</option>
+        <option value="gpt35">GPT‑3.5</option>
+        <option value="bigpickle">BigPickle</option>
+        <option value="nemotron35">Nemotron 3.5</option>
+        <option value="nemotron3">Nemotron 3</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <!-- EVALUATOR -->
+    <section class="panel evaluator" id="evaluator">
+      <h2> Avalie seu prompt </h2>
+      <p class="subtle">Escreva um prompt e veja a nota por modelo. Sem cadastro, sem API.</p>
+
+      <div class="prompt-area">
+        <label for="userPrompt" class="sr-only">Seu prompt</label>
+        <textarea id="userPrompt" rows="6" placeholder="Digite ou cole seu prompt aqui…"></textarea>
+        <div class="token-meta">
+          <span id="tokenCount">0 palavras</span>
+          <button id="btnEvaluate" class="primary">Avaliar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="panel results" id="results">
+      <div class="score-head">
+        <div class="score-ring" id="scoreRing">
+          <span id="scoreNum">0</span>
+        </div>
+        <div class="score-meta">
+          <strong id="gradeLabel">Nota</strong>
+          <div id="gradeBars"></div>
+          <p class="model-adapted" id="modelAdapted"></p>
+        </div>
+      </div>
+      <div class="feedback">
+        <h3>Feedback</h3>
+        <ul id="feedbackList"></ul>
+      </div>
+      <div class="suggested">
+        <h3>Prompt sugerido</h3>
+        <pre id="suggestedPrompt" class="prompt-pre"></pre>
+        <button id="copySuggested" class="mini-btn">copiar</button>
+      </div>
+      <div id="diffNote" class="diff-note"></div>
+    </section>
+
+    <!-- SCENARIOS / CHALLENGE -->
+    <section class="panel challenge" id="challenge" hidden>
+      <h2> Desafio: melhore este prompt </h3>
+      <p class="hint">Prompt original com nota baixa. Tire nota maior do que o mostrado.</p>
+      <div class="before-card">
+        <div class="before-label">Prompt original (nota <span id="beforeScore">—</span>/10)</div>
+        <pre id="beforePrompt" class="prompt-pre"></pre>
+      </div>
+      <button id="newChallenge" class="mini-btn">↻ outro desafio</button>
+    </section>
+
+    <!-- SCENARIO SELECTOR -->
+    <div class="scenario-row">
+      <label for="scenarioSelect">Cenário</label>
+      <select id="scenarioSelect"></select>
+    </div>
+
+    <!-- MAX PROMPTS -->
+    <section class="panel max-prompts" id="maxPrompts">
+      <h2> Prompts de referência (10/10) </h2>
+      <p class="hint">Exemplos calibrados para cada modelo — use como referência ao escrever os seus.</p>
+      <div id="maxPromptsGrid"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>PromptLab · site local, sem API, sem telemetria. Abra <code>index.html</code> no navegador.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
