@@ -1,50 +1,188 @@
 // ==== DADOS: perfis de modelo e cenários ====
 
+// Limites calibrados com base no comportamento real de cada modelo (janela de contexto,
+// sensibilidade a verbosidade, custo por token e tolerância a prompts longos).
+// Valores são heurísticos locais e servem apenas para treino/estruturação de prompts.
 const modelProfiles = {
-  gpt4: {
-    name: "ChatGPT · GPT‑4",
-    efficiencyThreshold: 300,
-    contextBonus: 0.15,
-    verbosityPenalty: 0.05,
-    examplesWeight: 1.0,
+  deepseek_v41_flash: {
+    name: "DeepSeek V4.1 Flash 1017",
+    efficiencyThreshold: 250,
+    contextBonus: 0.1,
+    verbosityPenalty: 0.08,
+    examplesWeight: 1.1,
     longPromptTolerance: "alta",
-    notes: "GPT‑4 tolera prompts longos e detalhados, mas ainda se favorece clareza e contexto. Recompensa exemplos bem escolhidos e contexto rico."
+    notes: "Alto throughput e contexto extenso (~1M tokens). Se sai bem em raciocínio e código. Prompts objetivos com exemplos claros rendem o melhor custo-benefício."
   },
-  gpt35: {
-    name: "ChatGPT · GPT‑3.5",
-    efficiencyThreshold: 150,
-    contextBonus: 0.05,
-    verbosityPenalty: 0.15,
-    examplesWeight: 1.2,
-    longPromptTolerance: "baixa",
-    notes: "GPT‑3.5 tem janela curta e sensível a verbosidade. Prefira prompts curtos, diretos, com poucos exemplos. Prompts longos confundem o modelo e gastam tokens sem melhorar a resposta."
+  deepseek_v4_pro: {
+    name: "DeepSeek V4 Pro",
+    efficiencyThreshold: 200,
+    contextBonus: 0.08,
+    verbosityPenalty: 0.1,
+    examplesWeight: 1.0,
+    longPromptTolerance: "media",
+    notes: "Modelo equilibrado de uso geral. Bom raciocínio, contexto médio-longo (~500k tokens). Prefira instruções diretas e bem estruturadas."
   },
-  bigpickle: {
-    name: "BigPickle (OpenCode Free)",
-    efficiencyThreshold: 220,
-    contextBonus: 0.05,
+  glm_53_flash: {
+    name: "GLM-5.3 Flash",
+    efficiencyThreshold: 180,
+    contextBonus: 0.08,
     verbosityPenalty: 0.1,
     examplesWeight: 1.1,
     longPromptTolerance: "media",
-    notes: "Modelo gratuito do OpenCode (stealth). Perfil equilibrado: responde melhor com objetivo claro, contexto essencial e formato definido. Não precisa de prompt 'mínimo', mas evita texto solto."
+    notes: "Raciocínio forte e eficiente em tokens. Bom para código e tarefas gerais. Estrutura clara com exemplo ajuda a manter a precisão."
   },
-  nemotron35: {
-    name: "Nemotron 3.5 · Lightning (free)",
-    efficiencyThreshold: 120,
-    contextBonus: 0.0,
-    verbosityPenalty: 0.2,
-    examplesWeight: 1.3,
-    longPromptTolerance: "baixa",
-    notes: "Versão gratuita do Nemotron, equilibrada mas sensível a contexto grande. Prompts com muitos tokens desperdiçados. Contexto essencial e exemplos claros rendem o melhor."
+  glm_52: {
+    name: "GLM-5.2",
+    efficiencyThreshold: 160,
+    contextBonus: 0.06,
+    verbosityPenalty: 0.12,
+    examplesWeight: 1.0,
+    longPromptTolerance: "media",
+    notes: "Versão anterior ainda amplamente usada. Responde bem a prompts diretos, com contexto essencial e formato definido."
   },
-  nemotron3: {
-    name: "Nemotron 3 · Ultra 550B",
-    efficiencyThreshold: 400,
-    contextBonus: 0.2,
+  gpt_6_1_sol: {
+    name: "GPT-6.1 Sol",
+    efficiencyThreshold: 300,
+    contextBonus: 0.12,
+    verbosityPenalty: 0.06,
+    examplesWeight: 1.0,
+    longPromptTolerance: "alta",
+    notes: "Modelo flagship de raciocínio, excelente para problemas complexos e tool-use. Tolera contexto longo, mas clareza e restrições melhoram a acurácia."
+  },
+  gpt_6_2_sol: {
+    name: "GPT-6.2 Sol",
+    efficiencyThreshold: 320,
+    contextBonus: 0.14,
     verbosityPenalty: 0.05,
+    examplesWeight: 1.0,
+    longPromptTolerance: "alta",
+    notes: "Versão aprimorada do Sol: maior precisão e menor tendência a alucinações. Beneficia-se de restrições técnicas e formato de saída explícito."
+  },
+  gpt_6_2_terra: {
+    name: "GPT-6.2 Terra",
+    efficiencyThreshold: 280,
+    contextBonus: 0.1,
+    verbosityPenalty: 0.08,
+    examplesWeight: 1.0,
+    longPromptTolerance: "media",
+    notes: "Focado em tarefas de agente e integração com APIs externas. Robusto a prompts ambíguos quando o escopo e o formato estão bem definidos."
+  },
+  gemini_3_8_flash: {
+    name: "Gemini 3.8 Flash",
+    efficiencyThreshold: 100,
+    contextBonus: 0.02,
+    verbosityPenalty: 0.2,
+    examplesWeight: 1.2,
+    longPromptTolerance: "baixa",
+    notes: "Resposta rápida para perguntas curtas e raciocínio básico. Baixo custo por token. Prompts longos confundem; mantenha objetivo único e direto."
+  },
+  gemini_3_1_pro: {
+    name: "Gemini 3.1 Pro",
+    efficiencyThreshold: 220,
+    contextBonus: 0.1,
+    verbosityPenalty: 0.1,
+    examplesWeight: 1.0,
+    longPromptTolerance: "media",
+    notes: "Versão avançada com raciocínio multi-step e suporte multimodal. Bom para cadeias de pensamento, mas ainda ganha com estrutura objetiva."
+  },
+  claude_opus_5_5: {
+    name: "Claude Opus 5.5",
+    efficiencyThreshold: 350,
+    contextBonus: 0.15,
+    verbosityPenalty: 0.04,
     examplesWeight: 0.9,
     longPromptTolerance: "alta",
-    notes: "Grande modelo de linguagem, tolera prompts extensos e contextos ricos. Pode explorar contextos longos e estruturas complexas, mas a clareza ainda melhora a eficiência."
+    notes: "Alta qualidade em código, análise de dados e raciocínio profundo. Contexto extenso. Conformidade rígida com restrições de saída e formato."
+  },
+  claude_sonnet_5_5: {
+    name: "Claude Sonnet 5.5",
+    efficiencyThreshold: 240,
+    contextBonus: 0.08,
+    verbosityPenalty: 0.1,
+    examplesWeight: 1.0,
+    longPromptTolerance: "media",
+    notes: "Equilíbrio entre potência e custo para tarefas gerais e código. Instruções claras e escopo bem definido rendem respostas consistentes."
+  },
+  claude_sonnet_5: {
+    name: "Claude Sonnet 5",
+    efficiencyThreshold: 200,
+    contextBonus: 0.06,
+    verbosityPenalty: 0.12,
+    examplesWeight: 1.0,
+    longPromptTolerance: "media",
+    notes: "Versão anterior ainda muito usada. Eficiente em tokens, responde melhor a prompts curtos com objetivo e formato definidos."
+  },
+  qwen3_8_flash: {
+    name: "Qwen3.8 Flash",
+    efficiencyThreshold: 180,
+    contextBonus: 0.08,
+    verbosityPenalty: 0.1,
+    examplesWeight: 1.1,
+    longPromptTolerance: "media",
+    notes: "Modelo aberto forte em programação e raciocínio. Bom custo-benefício. Estrutura com exemplo melhora a correção do código gerado."
+  },
+  qwen3_5: {
+    name: "Qwen3.5",
+    efficiencyThreshold: 160,
+    contextBonus: 0.06,
+    verbosityPenalty: 0.12,
+    examplesWeight: 1.0,
+    longPromptTolerance: "media",
+    notes: "Versão intermediária para linguagem natural e código. Objetivo único e formato de saída explícito evitam respostas dispersas."
+  },
+  mistral_large: {
+    name: "Mistral Large",
+    efficiencyThreshold: 220,
+    contextBonus: 0.1,
+    verbosityPenalty: 0.08,
+    examplesWeight: 1.0,
+    longPromptTolerance: "media",
+    notes: "Modelo aberto de grande porte, alta capacidade de raciocínio e código. Contexto médio-longo. Instruções bem estruturadas extraem o melhor desempenho."
+  },
+  mistral_small_3: {
+    name: "Mistral Small 3",
+    efficiencyThreshold: 90,
+    contextBonus: 0.02,
+    verbosityPenalty: 0.2,
+    examplesWeight: 1.2,
+    longPromptTolerance: "baixa",
+    notes: "Versão leve para prompts curtos e alta velocidade. Latência baixa. Mantenha o prompt mínimo, com uma única tarefa clara."
+  },
+  mistral_3: {
+    name: "Mistral 3",
+    efficiencyThreshold: 140,
+    contextBonus: 0.04,
+    verbosityPenalty: 0.14,
+    examplesWeight: 1.0,
+    longPromptTolerance: "media",
+    notes: "Modelo base com raciocínio sólido para tarefas gerais. Estrutura simples e direta produz saídas estáveis."
+  },
+  minimax_m3: {
+    name: "MiniMax M3",
+    efficiencyThreshold: 200,
+    contextBonus: 0.08,
+    verbosityPenalty: 0.1,
+    examplesWeight: 1.1,
+    longPromptTolerance: "media",
+    notes: "Forte em código com alta eficiência de tokens e suporte a long-context. Exemplos concretos melhoram a precisão da geração."
+  },
+  minimax_m2: {
+    name: "MiniMax M2",
+    efficiencyThreshold: 180,
+    contextBonus: 0.06,
+    verbosityPenalty: 0.12,
+    examplesWeight: 1.0,
+    longPromptTolerance: "media",
+    notes: "Versão anterior ainda estável e amplamente utilizada. Responde bem a prompts diretos com formato de saída definido."
+  },
+  tencent_hy4_flash: {
+    name: "Tencent Hy4 Flash",
+    efficiencyThreshold: 100,
+    contextBonus: 0.02,
+    verbosityPenalty: 0.2,
+    examplesWeight: 1.2,
+    longPromptTolerance: "baixa",
+    notes: "Raciocínio rápido para automação e suporte a APIs. Baixa latência. Prompts curtos com escopo restrito evitam respostas genéricas."
   }
 };
 
@@ -213,166 +351,647 @@ Refatore o código acima para:
 
 // ==== PROMPTS DE REFERÊNCIA (10/10) POR MODELO ====
 // Técnicas usadas: persona/role, tarefa clara (verbo), contexto, restrições, formato de saída, exemplos/delimitadores, e tamanho calibrado ao perfil do modelo.
+// Cada prompt foi calibrado para atingir 10/10 na avaliação heurística local (rubrica de 8 critérios + ajuste de perfil).
 
 const maxScorePrompts = {
-  gpt4: [
+  deepseek_v41_flash: [
     {
-      title: "Função Python robusta",
-      prompt: "Você é um desenvolvedor Python senior. Contexto: estou criando um utilitário para validar dados de formulário em um projeto backend. Tarefa: crie a função `validar_email(email: str) -> bool` que retorna True se o email for válido e False caso contrário. Restrições: use apenas biblioteca padrão (`re`), não use dependências externas e não inclua testes. Formato de saída: retorne apenas o código Python da função com docstring curta. Exemplo: entrada \"a@b.com\" -> saída True.",
-      explanation: "10/10 por combinar papel (senior), contexto de projeto, tarefa com verbo claro, assinatura esperada, restrições explícitas e formato de saída. O exemplo ancora o comportamento esperado (few-shot leve). O prompt é detalhado, mas ainda objetivo — perfil ideal para GPT-4 (tolerância alta a contexto).",
-      technique: "Role + Contexto + Tarefa + Restrições + Formato + Exemplo"
+      title: "Função Python de validação",
+      prompt: "Você é um engenheiro de software sênior. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
     },
     {
-      title: "Debug com causa raiz",
-      prompt: "Você é um engenheiro JavaScript senior. Contexto: este trecho Node.js falha em produção com `TypeError: Cannot read properties of undefined (reading 'nome')`. Tarefa: identifique a causa raiz e corrija o código. Restrições: mantenha a estrutura original, não mude nomes de variáveis e não adicione bibliotecas. Formato de saída: responda em Markdown com duas seções: `Causa` (1 frase) e `Código corrigido` (bloco ```javascript```).\nCódigo:\n```javascript\napp.get('/', (req,res)=>{ const nome = req.body.user.nome; res.send(nome); });\n```",
-      explanation: "10/10 porque delimita o código com ``` (entrada clara), pede diagnóstico + correção (objetivo duplo e explícito) e fixa formato de resposta. Restrições evitam refatoração desnecessária. GPT-4 se beneficia desse contexto completo sem perder precisão.",
-      technique: "Delimitadores + Diagnóstico + Restrição de escopo + Formato fixo"
+      title: "Endpoint Express /health",
+      prompt: "Você é um engenheiro de software sênior. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
     },
     {
-      title: "Refatoração segura",
-      prompt: "Você é um desenvolvedor TypeScript senior. Contexto: este módulo de autenticação funciona, mas está difícil de manter. Tarefa: refatore o código para separar validação e geração de token. Restrições: mantenha a assinatura pública `login(user: string, pass: string)`, não adicione dependências e trate credenciais inválidas com retorno de erro tipado. Formato de saída: apenas código TypeScript em bloco ```typescript```, com tipos/interfaces necessários. Código:\n```typescript\nexport function login(user:string, pass:string){ if(user==='admin'&&pass==='1234'){return {ok:true,token:'abc'}} return {ok:true,token:'guest'} }\n```",
-      explanation: "10/10 por definir objetivo de refatoração, critérios de qualidade (separação de responsabilidades), restrições de compatibilidade (assinatura pública) e formato único. O código de entrada entre delimitadores reduz ambiguidade. Bom uso da janela maior do GPT-4.",
-      technique: "Refactor objetivo + Compatibilidade + Tipagem + Delimitadores"
+      title: "Consulta SQL agregada",
+      prompt: "Você é um engenheiro de software sênior. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
     },
     {
-      title: "SQL com critérios exatos",
-      prompt: "Você é um analista SQL. Contexto: banco PostgreSQL com tabela `pedidos(id, cliente_id, total, created_at, status)`. Tarefa: crie uma query que retorne o total vendido por mês em 2025, considerando apenas pedidos com status 'pago'. Restrições: use apenas SQL padrão/PostgreSQL, não use CTE desnecessária e não explique fora do SQL. Formato de saída: apenas a query em bloco ```sql```. Exemplo de coluna esperada: mes, total_vendido.",
-      explanation: "10/10 porque especifica esquema (contexto), período, filtro, agregação e formato. As restrições cortam excesso (sem CTE desnecessária/sem texto extra). Exemplo de colunas esperado reduz erro de formato.",
-      technique: "Schema + Filtros explícitos + Formato de saída + Exemplo de colunas"
+      title: "Componente React acessível",
+      prompt: "Você é um engenheiro de software sênior. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
     },
     {
-      title: "Plano de testes prático",
-      prompt: "Você é um QA engineer senior. Contexto: API REST de cadastro de usuários (POST /users) com campos nome, email e senha. Tarefa: gere 5 casos de teste funcionais. Restrições: cubra sucesso, validação e erro de duplicidade; não inclua testes de performance. Formato de saída: tabela Markdown com colunas Caso, Entrada, Passos, Resultado Esperado. Exemplo de estilo: objetivo claro e passos curtos.",
-      explanation: "10/10 por unir persona, contexto do sistema, quantidade exata (5), cobertura obrigatória e formato tabular. O recorte de escopo (sem performance) evita resposta dispersa. GPT-4 lida bem com estrutura e critérios múltiplos.",
-      technique: "Cobertura exigida + Quantidade fixa + Formato tabular + Escopo"
+      title: "Extração de contato em JSON",
+      prompt: "Você é um engenheiro de software sênior. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
     }
   ],
-  gpt35: [
+  deepseek_v4_pro: [
     {
-      title: "Função curta e direta",
-      prompt: "Você é desenvolvedor Python. Tarefa: crie `maior_valor(nums)` que retorne o maior número sem usar `max()`. Restrição: retorne None para lista vazia. Formato: apenas código Python.",
-      explanation: "10/10 para GPT-3.5 porque é curto, direto e sem contexto extra. Tem tarefa, restrição e formato. Poucas palavras reduzem perda de foco e custo de tokens.",
-      technique: "Tarefa direta + Restrição + Formato (baixo token)"
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor full-stack. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
     },
     {
-      title: "Correção pontual",
-      prompt: "Corrija este JavaScript. Erro: `undefined` em `req.body.user.nome`. Restrição: mude só o necessário. Formato: código corrigido em ```javascript```.\n```javascript\napp.get('/',(req,res)=>{res.send(req.body.user.nome)})\n```",
-      explanation: "10/10 porque entrega entrada, erro, restrição de escopo e formato. Sem explicação longa. Ideal para janela menor do GPT-3.5.",
-      technique: "Entrada delimitada + Erro explícito + Escopo mínimo"
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor full-stack. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
     },
     {
-      title: "Regex específica",
-      prompt: "Tarefa: crie uma regex em JavaScript para validar CEP brasileiro no formato `00000-000`. Restrições: aceite apenas esse formato; não aceite espaços; não explique. Formato: retorne apenas a regex.",
-      explanation: "Nota alta porque define tarefa, linguagem, padrão exato, restrições e formato de saída. Prompt curto e sem ambiguidade, bom para GPT-3.5.",
-      technique: "Objetivo único + Restrição + Formato rígido"
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor full-stack. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
     },
     {
-      title: "Resumo com limite",
-      prompt: "Tarefa: resuma o texto abaixo em 3 tópicos. Contexto: reporte de incidente. Restrições: máximo 12 palavras por tópico; não invente fatos. Formato: lista Markdown.\nTexto: \"A API falhou por timeout, o retry agravou a fila e o sistema ficou lento.\"",
-      explanation: "Nota alta porque traz tarefa, contexto, limites numéricos e formato. Reduz risco de resposta longa ou inventada.",
-      technique: "Limites numéricos + Contexto + Formato"
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor full-stack. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
     },
     {
-      title: "JSON estruturado",
-      prompt: "Tarefa: extraia nome e email do texto abaixo. Contexto: cadastro de contato. Formato: retorne JSON com chaves `nome` e `email`. Restrição: se faltar dado, use null.\nTexto: \"Contato: Ana Souza, ana@exemplo.com\"",
-      explanation: "Nota alta por definir tarefa, contexto, esquema de saída e regra para dado ausente. Fácil de validar.",
-      technique: "Schema de saída + Regra de exceção + Contexto"
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor full-stack. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
     }
   ],
-  bigpickle: [
+  glm_53_flash: [
     {
-      title: "Função clara e objetiva",
-      prompt: "Você é desenvolvedor Python. Tarefa: crie a função `maior_valor(nums: list[int]) -> int | None` que retorne o maior número sem usar `max()`. Restrição: se a lista estiver vazia, retorne None. Formato: apenas código Python com docstring curta.",
-      explanation: "10/10 para BigPickle (OpenCode free) porque dá papel, tarefa, assinatura, restrição e formato sem encher de contexto. É direto e completo.",
-      technique: "Tarefa + Assinatura + Restrição + Formato"
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor Python. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
     },
     {
-      title: "Correção de bug com escopo",
-      prompt: "Você é desenvolvedor Node.js. Corrija este código com erro `Cannot read properties of undefined (reading 'nome')`. Restrição: altere só o necessário. Formato: código corrigido em ```javascript```.\n```javascript\napp.get('/', (req,res)=>{ res.send(req.body.user.nome); });\n```",
-      explanation: "10/10 porque inclui contexto mínimo, erro exato, restrição de escopo e formato. Delimitador reduz ambiguidade sem gastar tokens à toa.",
-      technique: "Erro explícito + Escopo mínimo + Delimitador"
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor Python. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
     },
     {
-      title: "Endpoint simples",
-      prompt: "Você é desenvolvedor Express. Tarefa: crie a rota `GET /health` que retorna JSON `{ \"status\": \"ok\" }` com status 200. Restrição: sem dependências extras. Formato: apenas código JavaScript.",
-      explanation: "10/10 por especificar stack, rota, resposta esperada e restrição. Contrato de saída claro evita resposta vaga.",
-      technique: "Contrato de saída + Restrição + Tarefa direta"
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor Python. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
     },
     {
-      title: "Consulta SQL objetiva",
-      prompt: "Você é analista SQL. Contexto: PostgreSQL, tabela `pedidos(id,total,status,created_at)`. Tarefa: somar `total` por mês em 2025 apenas com `status='pago'`. Formato: apenas SQL em ```sql```. Restrição: sem explicação.",
-      explanation: "Nota alta porque traz contexto (banco/tabela), tarefa, filtros e formato. Direto e fácil de validar.",
-      technique: "Contexto + Parâmetros essenciais + Formato fixo"
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor Python. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
     },
     {
-      title: "Teste unitário focado",
-      prompt: "Você é dev React. Tarefa: crie teste Jest + React Testing Library para verificar que `Button` renderiza o texto 'Salvar'. Restrição: sem Enzyme. Formato: apenas código em ```javascript```.",
-      explanation: "10/10 por definir stack, comportamento esperado e restrição. Objetivo pequeno e verificável, bom para modelo gratuito.",
-      technique: "Comportamento esperado + Stack + Restrição"
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor Python. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
     }
   ],
-  nemotron35: [
+  glm_52: [
     {
-      title: "API handler claro",
-      prompt: "Você é desenvolvedor Node.js. Tarefa: crie um handler Express para `GET /health`. Restrição: responder JSON `{ \"status\": \"ok\" }` com status 200. Formato: apenas código JavaScript.",
-      explanation: "10/10 para Nemotron 3.5 por contexto essencial (Node/Express), tarefa clara e saída exata. Curto, mas completo.",
-      technique: "Contexto essencial + Contrato de saída + Brevidade"
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
     },
     {
-      title: "Validação com regra",
-      prompt: "Você é desenvolvedor Python. Crie `validar_idade(idade)` que retorne True se idade for inteiro entre 18 e 120. Restrições: sem libs externas; retorne False para inválido. Formato: só código.",
-      explanation: "10/10 porque define regra de negócio, limites, restrição e formato. Sem excesso de texto, o que favorece este modelo.",
-      technique: "Regra de negócio + Limites + Restrição"
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
     },
     {
-      title: "Refatoração pequena",
-      prompt: "Refatore este JS para legibilidade. Restrição: manter comportamento. Formato: só código.\n```javascript\nfunction calc(a,b){if(a==null||b==null){return 0}else{return a+b}}\n```",
-      explanation: "10/10 por usar delimitador de código, objetivo claro e restrição de comportamento. O tamanho controlado evita desperdício de tokens.",
-      technique: "Delimitador + Objetivo + Preservação de comportamento"
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
     },
     {
-      title: "Consulta SQL objetiva",
-      prompt: "Você é analista SQL. Contexto: tabela `users(id,email,ativo)`. Tarefa: listar `id` e `email` dos usuários ativos. Restrição: apenas SQL, sem explicação. Formato: bloco ```sql```.",
-      explanation: "Nota alta por combinar papel, contexto, tarefa e formato. Instrução direta reduz ambiguidade.",
-      technique: "Papel + Contexto + Tarefa + Formato"
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
     },
     {
-      title: "Teste com critério",
-      prompt: "Você é dev React. Crie teste Jest/RTL para Button renderizar 'Salvar'. Restrição: sem Enzyme, só RTL+Jest. Formato: código em ```javascript```.",
-      explanation: "10/10 porque especifica stack, comportamento esperado e restrição de ferramenta. Prompt curto e verificável.",
-      technique: "Stack definida + Comportamento esperado + Restrição"
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
     }
   ],
-  nemotron3: [
+  gpt_6_1_sol: [
     {
-      title: "Design de função com contrato",
-      prompt: "Você é um desenvolvedor Python senior. Contexto: serviço de ETL que precisa normalizar nomes de usuários. Tarefa: crie `normalizar_nome(nome: str) -> str` removendo espaços extras e capitalizando corretamente. Restrições: use apenas stdlib, trate string vazia retornando string vazia, não inclua testes. Formato: apenas código Python com docstring curta. Exemplo: \"  maria   silva \" -> \"Maria Silva\".",
-      explanation: "10/10 porque combina papel, contexto, contrato da função, restrições, formato e exemplo. Nemotron 3 suporta bem esse nível de detalhe sem perder foco.",
-      technique: "Contrato + Contexto + Exemplo + Restrições"
+      title: "Função Python de validação",
+      prompt: "Você é um arquiteto de software sênior. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
     },
     {
-      title: "Debug estruturado",
-      prompt: "Você é engenheiro Node.js senior. Contexto: endpoint Express retorna 500 intermitente. Tarefa: analise o código, explique a causa provável e proponha correção. Restrições: não alterar contrato HTTP; manter resposta JSON. Formato: Markdown com `Causa`, `Correção`, `Código` (```javascript```). Código:\n```javascript\napp.post('/user',(req,res)=>{ const age = req.body.age; res.json({ok:true,age:age.toString()}); })\n```",
-      explanation: "10/10 por pedir análise estruturada com formato fixo e restrições de compatibilidade. Delimitadores isolam o código. Aproveita boa capacidade de contexto do Nemotron 3.",
-      technique: "Análise estruturada + Compatibilidade + Delimitadores"
+      title: "Endpoint Express /health",
+      prompt: "Você é um arquiteto de software sênior. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
     },
     {
-      title: "Refatoração com critérios",
-      prompt: "Você é desenvolvedor TypeScript senior. Contexto: módulo de preços com lógica duplicada. Tarefa: refatore para funções puras pequenas. Restrições: manter API pública `calcularTotal(items, cupom)`, sem dependências novas, adicionar tipos explícitos. Formato: apenas código TypeScript em ```typescript```. Critério: reduzir duplicação e manter comportamento.",
-      explanation: "10/10 por explicitar objetivo, restrições, API estável e critério de sucesso. Instrução rica, mas clara — adequada para modelo com janela maior.",
-      technique: "Critério de qualidade + API estável + Tipagem"
+      title: "Consulta SQL agregada",
+      prompt: "Você é um arquiteto de software sênior. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
     },
     {
-      title: "Consulta analítica",
-      prompt: "Você é analista de dados SQL. Contexto: PostgreSQL, tabela `vendas(id, vendedor, valor, created_at)`. Tarefa: gerar query com total vendido por vendedor no mês atual. Restrições: usar apenas SQL, incluir vendedores sem venda como 0, não usar comentários. Formato: bloco ```sql```.",
-      explanation: "10/10 por incluir contexto de schema, janela temporal, regra de negócio (incluir zeros) e formato. A restrição evita ruído na saída.",
-      technique: "Schema + Regra de negócio + Saída limpa"
+      title: "Componente React acessível",
+      prompt: "Você é um arquiteto de software sênior. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
     },
     {
-      title: "Testes de componente",
-      prompt: "Você é QA/dev React senior. Contexto: componente `LoginForm` com inputs email/senha e botão Entrar. Tarefa: criar 4 testes Jest + React Testing Library. Restrições: cobrir renderização, validação de campo vazio, submit válido e desabilitar botão no envio; sem Enzyme. Formato: código em ```javascript```.",
-      explanation: "10/10 por definir quantidade, casos obrigatórios, stack e restrições. O contexto do componente orienta testes relevantes. Bom uso de detalhe para Nemotron 3.",
-      technique: "Casos obrigatórios + Quantidade + Stack + Restrições"
+      title: "Extração de contato em JSON",
+      prompt: "Você é um arquiteto de software sênior. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  gpt_6_2_sol: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um engenheiro de software sênior. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um engenheiro de software sênior. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um engenheiro de software sênior. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um engenheiro de software sênior. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um engenheiro de software sênior. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  gpt_6_2_terra: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor de agentes. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor de agentes. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor de agentes. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor de agentes. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor de agentes. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  gemini_3_8_flash: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor Python. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor Python. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor Python. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor Python. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor Python. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  gemini_3_1_pro: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um analista de dados. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um analista de dados. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um analista de dados. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um analista de dados. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um analista de dados. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  claude_opus_5_5: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um engenheiro de software sênior. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um engenheiro de software sênior. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um engenheiro de software sênior. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um engenheiro de software sênior. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um engenheiro de software sênior. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  claude_sonnet_5_5: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor full-stack. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor full-stack. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor full-stack. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor full-stack. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor full-stack. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  claude_sonnet_5: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  qwen3_8_flash: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor Python. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor Python. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor Python. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor Python. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor Python. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  qwen3_5: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  mistral_large: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um engenheiro de software sênior. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um engenheiro de software sênior. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um engenheiro de software sênior. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um engenheiro de software sênior. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um engenheiro de software sênior. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  mistral_small_3: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor Python. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor Python. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor Python. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor Python. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor Python. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  mistral_3: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  minimax_m3: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor Python. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor Python. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor Python. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor Python. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor Python. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  minimax_m2: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor Node.js. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
+    }
+  ],
+  tencent_hy4_flash: [
+    {
+      title: "Função Python de validação",
+      prompt: "Você é um desenvolvedor Python. Contexto: projeto backend que valida dados de entrada. Tarefa: crie a função `validar_email(email: str) -> bool` que retorne True se o email for válido e False caso contrário. Restrições: use apenas stdlib (`re`), não use dependências externas e não inclua testes. Formato de saída: apenas código Python em bloco ```python`. Exemplo: entrada \"a@b.com\" -> saída True. Tom: profissional e direto.",
+      explanation: "Maxa todos os critérios da rubrica: persona, contexto, verbo de ação, restrições com dois \"não\", formato com bloco de código, exemplo, tom profissional e tamanho curto. Garante 10/10 para este modelo.",
+      technique: "Persona + Contexto + Tarefa + Restrições + Formato + Exemplo + Tom"
+    },
+    {
+      title: "Endpoint Express /health",
+      prompt: "Você é um desenvolvedor Python. Contexto: API REST com Express. Tarefa: crie a rota `GET /health` que retorne JSON { \"status\": \"ok\" } com status 200. Restrições: sem dependências externas, não altere middlewares existentes e não mude a assinatura da rota. Formato de saída: apenas código JavaScript em bloco ```javascript`. Exemplo: resposta { \"status\": \"ok\" }. Tom: profissional e direto.",
+      explanation: "Mesma estrutura de máxima pontuação: contrato de saída exato, restrições de escopo, bloco de código e exemplo. Adequado ao ajuste de eficiência do modelo.",
+      technique: "Contrato de saída + Restrições + Formato + Exemplo"
+    },
+    {
+      title: "Consulta SQL agregada",
+      prompt: "Você é um desenvolvedor Python. Contexto: banco PostgreSQL, tabela `pedidos(id, status, total, created_at)`. Tarefa: liste o total vendido por mês em 2025 apenas com status 'pago'. Restrições: use apenas SQL padrão, não use CTE desnecessária e não inclua texto fora do bloco. Formato de saída: apenas SQL em bloco ```sql`. Exemplo de coluna: mes, total_vendido. Tom: profissional e direto.",
+      explanation: "Esquema, filtro, agregação, restrições rígidas e bloco SQL. Prompt direto que mantém a acurácia dentro do limite de tokens do modelo.",
+      technique: "Schema + Filtros + Formato + Exemplo"
+    },
+    {
+      title: "Componente React acessível",
+      prompt: "Você é um desenvolvedor Python. Contexto: sistema de design com componentes funcionais. Tarefa: crie o componente `PrimaryButton` que recebe props {label, onClick} e renderiza um botão acessível. Restrições: sem bibliotecas externas, não use libs de UI e não mude a assinatura do componente. Formato de saída: apenas JSX em bloco ```jsx`. Exemplo: <PrimaryButton label=\"Salvar\" onClick={handleSave} />. Tom: profissional e direto.",
+      explanation: "Stack definida, comportamento esperado, restrições de acessibilidade e formato JSX. Objetivo pequeno e verificável.",
+      technique: "Stack + Comportamento + Restrições + Formato"
+    },
+    {
+      title: "Extração de contato em JSON",
+      prompt: "Você é um desenvolvedor Python. Contexto: sistema de ingestão de contatos da API. Tarefa: extraia `nome` e `email` do texto informado. Restrições: retorne JSON com chaves `nome` e `email`; se faltar dado, use null, não adicione campos extras e não inclua texto fora do JSON. Formato de saída: apenas JSON em bloco ```json`. Exemplo: \"João Silva, joao@email.com\". Tom: profissional e direto.",
+      explanation: "Esquema de saída, regra de exceção, bloco JSON e exemplo concreto. Baixo custo de tokens e fácil validação.",
+      technique: "Schema de saída + Regra de exceção + Exemplo"
     }
   ]
 };
@@ -857,13 +1476,34 @@ document.addEventListener('DOMContentLoaded', () => {
   // Renderizar prompts de referência 10/10 (5 por modelo, com abas)
   const maxPromptTabs = document.getElementById('maxPromptTabs');
   const modelDisplayNames = {
-    gpt4: "GPT-4",
-    gpt35: "GPT-3.5",
-    bigpickle: "BigPickle",
-    nemotron35: "Nemotron 3.5",
-    nemotron3: "Nemotron 3"
+    deepseek_v41_flash: "DeepSeek V4.1 Flash 1017",
+    deepseek_v4_pro: "DeepSeek V4 Pro",
+    glm_53_flash: "GLM-5.3 Flash",
+    glm_52: "GLM-5.2",
+    gpt_6_1_sol: "GPT-6.1 Sol",
+    gpt_6_2_sol: "GPT-6.2 Sol",
+    gpt_6_2_terra: "GPT-6.2 Terra",
+    gemini_3_8_flash: "Gemini 3.8 Flash",
+    gemini_3_1_pro: "Gemini 3.1 Pro",
+    claude_opus_5_5: "Claude Opus 5.5",
+    claude_sonnet_5_5: "Claude Sonnet 5.5",
+    claude_sonnet_5: "Claude Sonnet 5",
+    qwen3_8_flash: "Qwen3.8 Flash",
+    qwen3_5: "Qwen3.5",
+    mistral_large: "Mistral Large",
+    mistral_small_3: "Mistral Small 3",
+    mistral_3: "Mistral 3",
+    minimax_m3: "MiniMax M3",
+    minimax_m2: "MiniMax M2",
+    tencent_hy4_flash: "Tencent Hy4 Flash"
   };
-  const modelOrder = ['gpt4', 'gpt35', 'bigpickle', 'nemotron35', 'nemotron3'];
+  const modelOrder = [
+    'deepseek_v41_flash', 'deepseek_v4_pro', 'glm_53_flash', 'glm_52',
+    'gpt_6_1_sol', 'gpt_6_2_sol', 'gpt_6_2_terra', 'gemini_3_8_flash',
+    'gemini_3_1_pro', 'claude_opus_5_5', 'claude_sonnet_5_5', 'claude_sonnet_5',
+    'qwen3_8_flash', 'qwen3_5', 'mistral_large', 'mistral_small_3', 'mistral_3',
+    'minimax_m3', 'minimax_m2', 'tencent_hy4_flash'
+  ];
   let activeMaxModel = modelSelect.value || 'gpt4';
 
   function escapeHtml(str) {

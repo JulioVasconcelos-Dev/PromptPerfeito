@@ -3,23 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PromptLab · Avalie e melhore seus prompts</title>
+  <title>PromptPerfeito · Avalie e melhore seus prompts</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="logo">▚</span>
-      <h1>PromptLab</h1>
+      <h1>PromptPerfeito</h1>
     </div>
     <div class="model-picker">
       <label for="modelSelect" class="sr-only">Modelo de IA</label>
       <select id="modelSelect">
-        <option value="gpt4">GPT‑4</option>
-        <option value="gpt35">GPT‑3.5</option>
-        <option value="bigpickle">BigPickle</option>
-        <option value="nemotron35">Nemotron 3.5</option>
-        <option value="nemotron3">Nemotron 3</option>
+        <option value="deepseek_v41_flash">DeepSeek V4.1 Flash 1017</option>
+        <option value="deepseek_v4_pro">DeepSeek V4 Pro</option>
+        <option value="glm_53_flash">GLM-5.3 Flash</option>
+        <option value="glm_52">GLM-5.2</option>
+        <option value="gpt_6_1_sol">GPT-6.1 Sol</option>
+        <option value="gpt_6_2_sol">GPT-6.2 Sol</option>
+        <option value="gpt_6_2_terra">GPT-6.2 Terra</option>
+        <option value="gemini_3_8_flash">Gemini 3.8 Flash</option>
+        <option value="gemini_3_1_pro">Gemini 3.1 Pro</option>
+        <option value="claude_opus_5_5">Claude Opus 5.5</option>
+        <option value="claude_sonnet_5_5">Claude Sonnet 5.5</option>
+        <option value="claude_sonnet_5">Claude Sonnet 5</option>
+        <option value="qwen3_8_flash">Qwen3.8 Flash</option>
+        <option value="qwen3_5">Qwen3.5</option>
+        <option value="mistral_large">Mistral Large</option>
+        <option value="mistral_small_3">Mistral Small 3</option>
+        <option value="mistral_3">Mistral 3</option>
+        <option value="minimax_m3">MiniMax M3</option>
+        <option value="minimax_m2">MiniMax M2</option>
+        <option value="tencent_hy4_flash">Tencent Hy4 Flash</option>
       </select>
     </div>
   </header>
@@ -163,7 +178,7 @@
   </main>
 
   <footer class="foot">
-    <p>PromptLab · site local, sem API, sem telemetria. Abra <code>index.html</code> no navegador.</p>
+    <p>PromptPerfeito · site local, sem API, sem telemetria. Abra <code>index.html</code> no navegador.</p>
     <p id="buildTag" style="opacity:.7;font-size:.7rem;margin-top:.25rem">build: v16-generic-ai-note</p>
   </footer>
 

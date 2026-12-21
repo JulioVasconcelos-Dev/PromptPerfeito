@@ -1,59 +1,98 @@
-# PromptLab
+# PromptPerfeito
 
-Laboratório local (offline) para **avaliar, melhorar e praticar prompts** para IA, com foco em prompts claros, objetivos e eficientes em tokens.
+**PromptPerfeito** é um laboratório offline (100% no navegador) para avaliar, melhorar e praticar prompts para IA. Foque em prompts claros, objetivos e eficientes em tokens — sem dependências externas, sem cadastro e sem API.
 
-Sem API, sem cadastro, sem dependências. Abre no navegador.
+> **Status:** Projeto pessoal de estudo e portfólio · HTML5 + CSS3 + JavaScript vanilla
 
-## O que tem
+---
 
-- **Avaliador de prompt (0–10)** com 8 critérios:
-  - clareza do objetivo, contexto, formato de saída, restrições, exemplos, persona, tom, eficiência de tokens.
-- **Ajuste por modelo** (perfis heurísticos): GPT-4, GPT-3.5, BigPickle (OpenCode Free), Nemotron 3.5, Nemotron 3.
-- **Momento do projeto** (alternância de prompt):
-  - **Início do projeto**: definir papel/persona, contexto/stack, objetivo, restrições e formato (a IA ainda não tem contexto).
-  - **Durante o projeto**: não repetir contexto longo; informar estado atual + mudança desejada (delta) + escopo/arquivos + restrições e critério de aceite.
-- **Prompts de referência (10/10)**: 5 por modelo, com explicação técnica e técnica usada (persona, delimitadores, formato, restrições, exemplos etc.).
-- **Jogo “Prompt na prática” (10 fases)**:
-  - problemas reais de projeto (landing page, API, SQL, bugfix, refatoração, testes, otimização).
-  - nota mínima para passar: **8/10**.
-  - ao errar, mostra “o que falta” com explicação didática (clicável).
-  - opção de ver prompt exemplo (não copiável) e tentar de novo.
+## 🎯 Objetivo
 
-## Como usar
+Fornecer um ambiente local e intuitivo para:
+- **Avaliar** prompts por modelo (8 critérios + ajuste heurístico)
+- **Melhorar** prompts com sugestões e explicações técnicas
+- **Praticar** com 10 fases de desafios reais de projeto
+- **Referenciar** 100+ prompts de alta qualidade calibrados por modelo
 
-1. Abra `index.html` no navegador (duplo clique).
-2. Escolha o **modelo** e o **momento do projeto**.
-3. Digite seu prompt e clique **Avaliar** (ou `Ctrl+Enter`).
-4. Veja a nota, critérios e o prompt sugerido.
-5. Desça até **Jogo: Prompt na prática** para treinar com as 10 fases.
+---
 
-> Dica (Opera GX/Chrome): se um JS antigo ficar em cache, abra em janela privada (`Ctrl+Shift+N`) e arraste o `index.html`. O rodapé mostra a build carregada.
+## ✨ Funcionalidades
 
-## Como a avaliação funciona (base)
+### Avaliador de Prompt (0–10)
+- 8 critérios de avaliação: clareza do objetivo, contexto, formato de saída, restrições, exemplos, persona, tom, eficiência de tokens
+- Perfis heurísticos para 20+ modelos de IA (DeepSeek, GPT, Gemini, Claude, Qwen, Mistral, MiniMax, Tencent)
+- Nota ajustada pelo perfil do modelo (tolerância a tamanho, penalidade de verbosidade, bônus de contexto)
+- Feedback detalhado por critério
 
-- Cada critério recebe **0–10** e a nota final é uma **média ponderada** (0–10).
-- A nota é ajustada pelo **perfil do modelo** (tolerância a tamanho, penalidade de verbosidade, bônus de contexto/peso de exemplos).
+### Jogo: "Prompt na Prática"
+- 10 fases com problemas reais de projeto (landing page, API, SQL, bugfix, refatoração, testes, otimização)
+- Nota mínima para passar: 8/10
+- Ao errar, mostra o que falta com explicação didática clicável
+- Opção de ver prompt exemplo (não copiável) e tentar de novo
+
+### Prompts de Referência (10/10)
+- 5 prompts por modelo (100 no total)
+- Cada prompt inclui explicação técnica e técnicas usadas (persona, delimitadores, formato, restrições, exemplos)
+- Calibrado para atingir 10/10 na rubrica heurística local por modelo
+
+### Cenários de Projeto
+- Gerar função Python
+- Depurar código JavaScript
+- Criar testes Jest (React)
+- Refatorar código TypeScript
+- E mais cenários comuns no dia a dia
+
+---
+
+## 🚀 Como Usar
+
+1. Abra `index.html` no navegador (duplo clique ou arraste o arquivo para a janela do navegador)
+2. Escolha o **modelo** de IA e o **momento do projeto** (início ou durante)
+3. Digite seu prompt e clique em **Avaliar** (ou `Ctrl+Enter`)
+4. Veja a nota, feedback por critério e o prompt sugerido
+5. Desça até **Jogo: Prompt na prática** para treinar com as 10 fases
+
+> **Dica:** Se um JS antigo ficar em cache, abra em janela privada (`Ctrl+Shift+N`) e arraste o `index.html`. O rodapé mostra a build carregada.
+
+---
+
+## 📊 Como a Avaliação Funciona
+
+- Cada critério recebe **0–10** e a nota final é uma **média ponderada** (0–10)
+- A nota é ajustada pelo **perfil do modelo** (tolerância a tamanho, penalidade de verbosidade, bônus de contexto/peso de exemplos)
 - Regras de fase (jogo/guia):
-  - *Início*: persona + contexto/stack + formato + restrições.
-  - *Durante*: estado atual + delta + restrição/critério de aceite + formato (sem repetir persona longa).
+  - *Início*: definir papel/persona, contexto/stack, objetivo, restrições e formato
+  - *Durante*: estado atual + delta + restrição/critério de aceite + formato (sem repetir persona longa)
 
-> Observação: a avaliação é **heurística local** (regras/palavras-chave), útil para treino e estruturação. Não substitui a avaliação semântica de um modelo de IA.
+> **Observação:** A avaliação é **heurística local** (regras/palavras-chave), útil para treinamento e estruturação. Não substitui a avaliação semântica de um modelo de IA.
 
-## Estrutura
+---
+
+## 🗂️ Estrutura do Projeto
 
 ```text
 .
-├── index.html   # UI
-├── style.css    # estilos (dark mode, responsivo)
-├── app.js       # lógica: avaliação, perfis, jogo, referências
-└── README.md
+├── index.html      # UI e estrutura da página
+├── style.css       # Estilização (dark mode, responsivo)
+├── app.js          # Lógica: avaliação, perfis, jogo, prompts de referência
+└── README.md       # Esta documentação
 ```
 
-## Tecnologias
+---
 
-- HTML5 + CSS3 + JavaScript (vanilla)
-- Sem build, sem backend, sem dependências
+## 🛠️ Tecnologias
 
-## Licença
+- **HTML5** + **CSS3** + **JavaScript vanilla** (vanilla JS)
+- Sem build system, backend, ou dependências externas
+- Funciona totalmente no navegador (offline)
+- Dados estáticos definidos nos arquivos JavaScript
 
-Uso livre para estudo/adaptação.
+---
+
+## 📄 Licença
+
+Uso livre para estudo e adaptação. Projeto pessoal para portfólio e aprendizado em engenharia de prompts.
+
+---
+
+> **PromptPerfeito** — Melhore seus prompts, um de cada vez.
