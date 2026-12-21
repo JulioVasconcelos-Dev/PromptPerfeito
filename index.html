@@ -27,52 +27,81 @@
   <main>
     <!-- EVALUATOR -->
     <section class="panel evaluator" id="evaluator">
-      <h2> Avalie seu prompt </h2>
+      <h2>Avalie seu prompt</h2>
       <p class="subtle">Escreva um prompt e veja a nota por modelo. Sem cadastro, sem API.</p>
+
+      <div class="mode-row">
+        <button id="modeEvaluate" class="mode-btn active" type="button">Avaliar prompt</button>
+        <button id="modeChallenge" class="mode-btn" type="button">Novo desafio</button>
+        <button id="modeLearn" class="mode-btn" type="button">Aprender padrões</button>
+      </div>
+
+      <div class="controls-row">
+        <div class="control">
+          <label for="projectPhase">Momento do projeto</label>
+          <select id="projectPhase">
+            <option value="inicio">Início do projeto</option>
+            <option value="durante">Durante o projeto</option>
+          </select>
+        </div>
+        <p class="phase-hint" id="phaseHint"></p>
+      </div>
 
       <div class="prompt-area">
         <label for="userPrompt" class="sr-only">Seu prompt</label>
         <textarea id="userPrompt" rows="6" placeholder="Digite ou cole seu prompt aqui…"></textarea>
         <div class="token-meta">
           <span id="tokenCount">0 palavras</span>
-          <button id="btnEvaluate" class="primary">Avaliar</button>
+          <button id="btnEvaluate" class="primary" type="button">Avaliar</button>
         </div>
       </div>
     </section>
 
     <!-- RESULTS -->
     <section class="panel results" id="results">
-      <div class="score-head">
-        <div class="score-ring" id="scoreRing">
-          <span id="scoreNum">0</span>
-        </div>
-        <div class="score-meta">
-          <strong id="gradeLabel">Nota</strong>
-          <div id="gradeBars"></div>
-          <p class="model-adapted" id="modelAdapted"></p>
+      <div class="panel-head">
+        <h2>Resultado</h2>
+        <button id="btnEditPrompt" class="ghost" type="button">Editar prompt</button>
+      </div>
+      <div class="score-card">
+        <div class="score-top">
+          <div class="score-ring" id="scoreRing">
+            <span id="scoreNum">0</span>
+            <span class="score-denom">/10</span>
+          </div>
+          <div class="score-meta">
+            <strong id="gradeLabel">Nota do prompt</strong>
+            <div class="score-bar-track"><div class="score-bar-fill" id="scoreBar"></div></div>
+            <div id="gradeBars" class="grade-bars"></div>
+            <p class="score-note" id="modelAdapted"></p>
+          </div>
         </div>
       </div>
       <div class="feedback">
         <h3>Feedback</h3>
-        <ul id="feedbackList"></ul>
+        <ul id="feedbackList" class="feedback-list"></ul>
       </div>
-      <div class="suggested">
-        <h3>Prompt sugerido</h3>
-        <pre id="suggestedPrompt" class="prompt-pre"></pre>
-        <button id="copySuggested" class="mini-btn">copiar</button>
+      <div class="improved">
+        <div class="improved-head">
+          <h3>Prompt sugerido</h3>
+          <button id="copySuggested" class="mini-btn" type="button">Copiar</button>
+        </div>
+        <div class="prompt-box">
+          <pre id="suggestedPrompt" class="prompt-pre"></pre>
+        </div>
+        <p id="diffNote" class="diff-note"></p>
       </div>
-      <div id="diffNote" class="diff-note"></div>
     </section>
 
     <!-- SCENARIOS / CHALLENGE -->
     <section class="panel challenge" id="challenge">
-      <h2> Desafio: melhore este prompt </h3>
+      <h2>Desafio: melhore este prompt</h2>
       <p class="hint">Prompt original com nota baixa. Tire nota maior do que o mostrado.</p>
       <div class="before-card">
         <div class="before-label">Prompt original (nota <span id="beforeScore">—</span>/10)</div>
         <pre id="beforePrompt" class="prompt-pre"></pre>
       </div>
-      <button id="newChallenge" class="mini-btn">↻ outro desafio</button>
+      <button id="newChallenge" class="mini-btn" type="button">↻ outro desafio</button>
     </section>
 
     <!-- SCENARIO SELECTOR -->
@@ -81,18 +110,64 @@
       <select id="scenarioSelect"></select>
     </div>
 
+    <!-- GAME -->
+    <section class="panel game" id="game">
+      <h2>Jogo: Prompt na prática</h2>
+      <p class="subtle">10 fases. Escreva o prompt para o problema proposto. Passe de fase com nota mínima 8/10.</p>
+      <p class="game-note">Avaliação por rubrica fixa (IA genérica de referência), não por um modelo real específico.</p>
+
+      <div class="game-head">
+        <div class="game-progress" id="gameProgress"></div>
+        <div class="game-score-meta">Fase <span id="gameLevelNum">1</span>/10 · Melhor nota: <span id="gameBestScore">0</span>/10</div>
+      </div>
+
+      <div class="game-card">
+        <div class="game-label">Problema da fase</div>
+        <div class="game-level-title" id="gameLevelTitle"></div>
+        <div class="game-brief" id="gameBrief"></div>
+      </div>
+
+      <div class="prompt-area">
+        <label for="gamePrompt" class="sr-only">Seu prompt do jogo</label>
+        <textarea id="gamePrompt" rows="6" placeholder="Escreva aqui o prompt que resolve este desafio..."></textarea>
+        <div class="token-meta">
+          <span id="gameTokenCount">0 palavras</span>
+          <div class="game-actions">
+            <button id="btnGameEvaluate" class="primary" type="button">Avaliar fase</button>
+            <button id="btnGameNext" class="mini-btn" type="button" disabled>Próxima fase</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="game-result" id="gameResult">
+        <div class="game-result-score">Nota: <strong id="gameScoreNum">0</strong>/10</div>
+        <div id="gameFeedback" class="game-feedback"></div>
+        <div class="game-result-actions">
+          <button id="btnShowSolution" class="mini-btn" type="button">Ver prompt exemplo</button>
+          <button id="btnRetryGame" class="mini-btn" type="button">Tentar de novo</button>
+        </div>
+        <div id="gameSolutionWrap" class="game-solution-wrap hidden">
+          <p class="hint">Exemplo de resposta (leitura). Não é copiável para evitar atalho.</p>
+          <pre id="gameSolution" class="prompt-pre no-copy"></pre>
+        </div>
+      </div>
+    </section>
+
     <!-- MAX PROMPTS -->
     <section class="panel max-prompts" id="maxPrompts">
-      <h2> Prompts de referência (10/10) </h2>
-      <p class="hint">Exemplos calibrados para cada modelo — use como referência ao escrever os seus.</p>
+      <h2>Prompts de referência (alta qualidade)</h2>
+      <p class="hint">Exemplos calibrados por modelo. Clique no modelo para ver 5 prompts e o porquê técnico de cada um.</p>
+      <div id="maxPromptTabs" class="max-prompt-tabs"></div>
       <div id="maxPromptsGrid"></div>
     </section>
   </main>
 
   <footer class="foot">
     <p>PromptLab · site local, sem API, sem telemetria. Abra <code>index.html</code> no navegador.</p>
+    <p id="buildTag" style="opacity:.7;font-size:.7rem;margin-top:.25rem">build: v16-generic-ai-note</p>
   </footer>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=16"></script>
+
 </body>
 </html>

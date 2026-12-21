@@ -1,0 +1,8 @@
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
+_tmp*
+_t.js
+_game_patch.txt
+_test_game.js
